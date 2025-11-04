@@ -1,8 +1,10 @@
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.io.*;
-import java.util.ArrayList;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.net.Socket;
 
 public class VentanaCrearUsuario extends JFrame {
     private JTextField usernameInput;
@@ -12,9 +14,6 @@ public class VentanaCrearUsuario extends JFrame {
     private JButton volverAtrasButton;
     private JLabel crearUsuarioLabel;
 
-    private ArrayList<Usuario> usuarios;
-    private static final String ARCHIVO_USUARIOS = "usuarios.dat";
-
     public VentanaCrearUsuario() {
         setTitle("Crear Usuario");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -22,8 +21,6 @@ public class VentanaCrearUsuario extends JFrame {
         setLocationRelativeTo(null);
 
         setContentPane(createUser);
-
-        usuarios = cargarUsuariosDesdeArchivo();
 
         saveUser.addActionListener(new ActionListener() {
             @Override
@@ -37,24 +34,28 @@ public class VentanaCrearUsuario extends JFrame {
                     return;
                 }
 
-                for (Usuario u : usuarios) {
-                    if (u.getName().equals(username)) {
+                try (Socket socket = new Socket("localhost", 12345);
+                     ObjectOutputStream oos = new ObjectOutputStream(socket.getOutputStream());
+                     ObjectInputStream ois = new ObjectInputStream(socket.getInputStream())) {
+
+                    oos.writeObject("CREATE_USER");
+                    oos.writeObject(new Usuario(username, password));
+
+                    String response = (String) ois.readObject();
+
+                    if ("SUCCESS".equals(response)) {
+                        JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
+                                "Usuario creado: " + username, "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                        limpiarCampos();
+                    } else {
                         JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
                                 "El usuario ya existe.", "Error", JOptionPane.ERROR_MESSAGE);
-                        return;
                     }
-                }
 
-                Usuario nuevo = new Usuario(username, password);
-                usuarios.add(nuevo);
-
-                if (guardarUsuariosEnArchivo()) {
+                } catch (IOException | ClassNotFoundException ex) {
                     JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
-                            "Usuario creado: " + username, "Éxito", JOptionPane.INFORMATION_MESSAGE);
-                    limpiarCampos();
-                } else {
-                    JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
-                            "Error al guardar.", "Error", JOptionPane.ERROR_MESSAGE);
+                            "Error de conexión con el servidor.", "Error", JOptionPane.ERROR_MESSAGE);
+                    ex.printStackTrace();
                 }
             }
         });
@@ -70,27 +71,5 @@ public class VentanaCrearUsuario extends JFrame {
     private void limpiarCampos() {
         usernameInput.setText("");
         passwordInput.setText("");
-    }
-
-    private ArrayList<Usuario> cargarUsuariosDesdeArchivo() {
-        File file = new File(ARCHIVO_USUARIOS);
-        if (file.exists()) {
-            try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
-                return (ArrayList<Usuario>) ois.readObject();
-            } catch (IOException | ClassNotFoundException e) {
-                e.printStackTrace();
-            }
-        }
-        return new ArrayList<>();
-    }
-
-    private boolean guardarUsuariosEnArchivo() {
-        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(ARCHIVO_USUARIOS))) {
-            oos.writeObject(usuarios);
-            return true;
-        } catch (IOException e) {
-            e.printStackTrace();
-            return false;
-        }
     }
 }
