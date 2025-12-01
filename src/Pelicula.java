@@ -20,7 +20,7 @@ public class Pelicula extends Audiovisual implements Comparable<Pelicula> {
         System.out.println(" - Título: " + this.getTitle());
         System.out.println(" - Género: " + this.getGenre());
         System.out.println(" - Calificación: " + this.getRating());
-        System.out.println(" - Comentarios: " + Audiovisual.getReviews());
+        System.out.println(" - Comentarios: " + this.getReviews());
         System.out.println(" - Duración: " + this.getDuration());
     }
 

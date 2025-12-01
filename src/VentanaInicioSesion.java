@@ -1,10 +1,6 @@
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
-import java.net.Socket;
 
 public class VentanaInicioSesion extends JFrame {
     private JTextField usernameInput;
@@ -12,12 +8,16 @@ public class VentanaInicioSesion extends JFrame {
     private JButton createNewUser;
     private JPasswordField passwordField;
     private JPanel panel1;
+    private final ClientManager clientManager;
+
     public VentanaInicioSesion() {
         setTitle("Inicio de Sesión");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(500, 500);
         setLocationRelativeTo(null);
         setContentPane(panel1);
+
+        this.clientManager = ClientManager.getInstance();
 
         logIn.addActionListener(new ActionListener() {
             @Override
@@ -31,28 +31,21 @@ public class VentanaInicioSesion extends JFrame {
                     return;
                 }
 
-                try (Socket socket = new Socket("localhost", 12345);
-                     ObjectOutputStream oos = new ObjectOutputStream(socket.getOutputStream());
-                     ObjectInputStream ois = new ObjectInputStream(socket.getInputStream())) {
-
-                    oos.writeObject("LOGIN");
-                    oos.writeObject(username);
-                    oos.writeObject(password);
-
-                    String response = (String) ois.readObject();
-
-                    if ("SUCCESS".equals(response)) {
-                        dispose();
-                        new VentanaMenuPrincipal(username).setVisible(true);
-                    } else {
-                        JOptionPane.showMessageDialog(VentanaInicioSesion.this,
-                                "Usuario o contraseña incorrectos.", "Acceso Denegado", JOptionPane.ERROR_MESSAGE);
-                    }
-
-                } catch (IOException | ClassNotFoundException ex) {
+                if (!clientManager.connect()) {
                     JOptionPane.showMessageDialog(VentanaInicioSesion.this,
                             "Error de conexión con el servidor.", "Error", JOptionPane.ERROR_MESSAGE);
-                    ex.printStackTrace();
+                    return;
+                }
+
+                String command = "LOGIN;" + username + ";" + password;
+                String response = clientManager.sendCommand(command);
+
+                if ("LOGIN_SUCCESS".equals(response)) {
+                    dispose();
+                    new VentanaMenuPrincipal(username, clientManager).setVisible(true);
+                } else {
+                    JOptionPane.showMessageDialog(VentanaInicioSesion.this,
+                            "Usuario o contraseña incorrectos.", "Acceso Denegado", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });
@@ -60,7 +53,7 @@ public class VentanaInicioSesion extends JFrame {
         createNewUser.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                new VentanaCrearUsuario().setVisible(true);
+                new VentanaCrearUsuario(clientManager).setVisible(true);
             }
         });
     }

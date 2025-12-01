@@ -1,10 +1,6 @@
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
-import java.net.Socket;
 
 public class VentanaCrearUsuario extends JFrame {
     private JTextField usernameInput;
@@ -14,12 +10,15 @@ public class VentanaCrearUsuario extends JFrame {
     private JButton volverAtrasButton;
     private JLabel crearUsuarioLabel;
 
-    public VentanaCrearUsuario() {
+    private final ClientManager clientManager;
+
+    public VentanaCrearUsuario(ClientManager clientManager) {
+        this.clientManager = clientManager;
+
         setTitle("Crear Usuario");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setSize(500, 500);
         setLocationRelativeTo(null);
-
         setContentPane(createUser);
 
         saveUser.addActionListener(new ActionListener() {
@@ -34,28 +33,23 @@ public class VentanaCrearUsuario extends JFrame {
                     return;
                 }
 
-                try (Socket socket = new Socket("localhost", 12345);
-                     ObjectOutputStream oos = new ObjectOutputStream(socket.getOutputStream());
-                     ObjectInputStream ois = new ObjectInputStream(socket.getInputStream())) {
-
-                    oos.writeObject("CREATE_USER");
-                    oos.writeObject(new Usuario(username, password));
-
-                    String response = (String) ois.readObject();
-
-                    if ("SUCCESS".equals(response)) {
-                        JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
-                                "Usuario creado: " + username, "Éxito", JOptionPane.INFORMATION_MESSAGE);
-                        limpiarCampos();
-                    } else {
-                        JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
-                                "El usuario ya existe.", "Error", JOptionPane.ERROR_MESSAGE);
-                    }
-
-                } catch (IOException | ClassNotFoundException ex) {
+                if (!clientManager.connect()) {
                     JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
                             "Error de conexión con el servidor.", "Error", JOptionPane.ERROR_MESSAGE);
-                    ex.printStackTrace();
+                    return;
+                }
+
+                String command = "REGISTER;" + username + ";" + password;
+                String response = clientManager.sendCommand(command);
+
+                if ("REGISTER_SUCCESS".equals(response)) {
+                    JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
+                            "Usuario creado: " + username, "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                    limpiarCampos();
+                    dispose();
+                } else {
+                    JOptionPane.showMessageDialog(VentanaCrearUsuario.this,
+                            "El usuario ya existe o ha ocurrido un error.", "Error", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

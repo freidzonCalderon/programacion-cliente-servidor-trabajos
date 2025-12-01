@@ -1,16 +1,35 @@
+import java.io.Serializable;
 import java.util.ArrayList;
 
-public abstract class Audiovisual {
+public abstract class Audiovisual implements Serializable {
 
+    private int id;
     private String title;
     private String genre;
     private double rating;
-    private static final ArrayList<String> reviews = new ArrayList<>();
+    private final ArrayList<String> reviews;
 
     public Audiovisual(String title, String genre, double rating) {
         this.title = title;
         this.genre = genre;
         this.rating = rating;
+        this.reviews = new ArrayList<>();
+    }
+
+    public Audiovisual(int id, String title, String genre, double rating) {
+        this.id = id;
+        this.title = title;
+        this.genre = genre;
+        this.rating = rating;
+        this.reviews = new ArrayList<>();
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getTitle() {
@@ -25,7 +44,7 @@ public abstract class Audiovisual {
         return rating;
     }
 
-    public static ArrayList<String> getReviews() {
+    public ArrayList<String> getReviews() {
         return new ArrayList<>(reviews);
     }
 
@@ -41,7 +60,7 @@ public abstract class Audiovisual {
         this.rating = newRating;
     }
 
-    public static void addReview(String newReview) {
+    public void addReview(String newReview) {
         reviews.add(newReview);
     }
 }

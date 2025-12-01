@@ -20,7 +20,7 @@ public class Documental extends Audiovisual implements Comparable<Documental> {
         System.out.println(" - Título: " + this.getTitle());
         System.out.println(" - Género: " + this.getGenre());
         System.out.println(" - Calificación: " + this.getRating());
-        System.out.println(" - Comentarios: " + Audiovisual.getReviews());
+        System.out.println(" - Comentarios: " + this.getReviews());
         System.out.println(" - Tema: " + this.getTopic());
     }
 

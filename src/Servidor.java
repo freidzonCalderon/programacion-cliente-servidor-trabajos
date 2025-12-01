@@ -1,66 +1,33 @@
-import java.io.*;
+import javax.swing.*;
+import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.ArrayList;
 
 public class Servidor {
 
-    private static final String ARCHIVO_USUARIOS = "usuarios.dat";
-    private static ArrayList<Usuario> usuarios;
+    private final int puerto;
+    private final JTextArea logTextArea;
 
-    public static void main(String[] args) {
-        usuarios = cargarUsuariosDesdeArchivo();
-        try (ServerSocket serverSocket = new ServerSocket(12345)) {
-            System.out.println("Servidor esperando conexiones en el puerto 12345...");
-            while (true) {
+    public Servidor(int puerto, JTextArea logTextArea) {
+        this.puerto = puerto;
+        this.logTextArea = logTextArea;
+    }
+
+    public void iniciar() {
+        try (ServerSocket serverSocket = new ServerSocket(puerto)) {
+            log("Servidor esperando conexiones en el puerto " + puerto + "...");
+            while (!Thread.currentThread().isInterrupted()) {
                 Socket clientSocket = serverSocket.accept();
-                System.out.println("Cliente conectado desde " + clientSocket.getInetAddress());
-                new Thread(new ClientHandler(clientSocket)).start();
+                log("Cliente conectado desde " + clientSocket.getInetAddress());
+                new Thread(new ClientHandler(clientSocket, logTextArea)).start();
             }
         } catch (IOException e) {
+            log("Error en el servidor: " + e.getMessage());
             e.printStackTrace();
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static synchronized ArrayList<Usuario> cargarUsuariosDesdeArchivo() {
-        File file = new File(ARCHIVO_USUARIOS);
-        if (file.exists()) {
-            try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
-                return (ArrayList<Usuario>) ois.readObject();
-            } catch (IOException | ClassNotFoundException e) {
-                e.printStackTrace();
-            }
-        }
-        return new ArrayList<>();
-    }
-
-    private static synchronized boolean guardarUsuariosEnArchivo() {
-        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(ARCHIVO_USUARIOS))) {
-            oos.writeObject(usuarios);
-            return true;
-        } catch (IOException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    public static synchronized boolean registrarUsuario(Usuario nuevoUsuario) {
-        for (Usuario u : usuarios) {
-            if (u.getName().equals(nuevoUsuario.getName())) {
-                return false;
-            }
-        }
-        usuarios.add(nuevoUsuario);
-        return guardarUsuariosEnArchivo();
-    }
-
-    public static synchronized boolean validarUsuario(String username, String password) {
-        for (Usuario u : usuarios) {
-            if (u.getName().equals(username) && u.getPassword().equals(password)) {
-                return true;
-            }
-        }
-        return false;
+    private void log(String mensaje) {
+        SwingUtilities.invokeLater(() -> logTextArea.append(mensaje + "\n"));
     }
 }
